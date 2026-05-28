@@ -1,0 +1,26 @@
+{
+  "date": "2026-02-11",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "09:18",
+      "direction": "from",
+      "type": "text",
+      "body": "Hi Marcus — can you send an updated timeline? We had Feb 2, then Feb 6, now next week. I want to be sure April is still safe."
+    },
+    {
+      "idx": 1,
+      "time": "11:02",
+      "direction": "to",
+      "type": "text",
+      "body": "Understood. Revised plan: dashboard milestone by Feb 18, and we still see April as achievable."
+    },
+    {
+      "idx": 2,
+      "time": "11:20",
+      "direction": "from",
+      "type": "text",
+      "body": "Thank you. Feb 18 — we will hold you to that one."
+    }
+  ]
+}

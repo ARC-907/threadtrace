@@ -1,0 +1,71 @@
+{
+  "pass1": {
+    "speech_acts": [
+      {
+        "msg_index": 0,
+        "speaker": "party_b",
+        "act_type": "assertive"
+      },
+      {
+        "msg_index": 1,
+        "speaker": "party_a",
+        "act_type": "assertive"
+      },
+      {
+        "msg_index": 2,
+        "speaker": "party_b",
+        "act_type": "assertive"
+      }
+    ]
+  },
+  "pass3": {
+    "valence": [
+      {
+        "msg_index": 0,
+        "speaker": "party_b",
+        "valence": 0
+      },
+      {
+        "msg_index": 1,
+        "speaker": "party_a",
+        "valence": 1
+      },
+      {
+        "msg_index": 2,
+        "speaker": "party_b",
+        "valence": 1
+      }
+    ],
+    "escalations": [],
+    "repair_sequences": [
+      {
+        "msg_index": 2,
+        "type": "bid"
+      }
+    ]
+  },
+  "pass4": {
+    "topic_thread": [
+      {
+        "msg_index": 0,
+        "topic": "scheduling",
+        "thread_id": "t1"
+      },
+      {
+        "msg_index": 1,
+        "topic": "general",
+        "thread_id": "t2"
+      },
+      {
+        "msg_index": 2,
+        "topic": "general",
+        "thread_id": "t2"
+      }
+    ],
+    "demand_withdraw": []
+  },
+  "_enrichment": {
+    "backend": "stub",
+    "enriched_at": "2026-05-21T23:32:38.399608"
+  }
+}

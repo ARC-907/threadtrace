@@ -1,0 +1,40 @@
+/*
+ * ThreadTrace Dashboard — auxiliary stylesheet.
+ *
+ * The dashboard ships its core styles inline in index.html (next to the
+ * Tailwind brand-config so the colour tokens stay together). This file
+ * carries only narrow tweaks that don't belong in the head: print-mode
+ * adjustments, scrollbar styling, and any future component overrides.
+ *
+ * Scoped to .threadtrace-prose where applicable so the chrome is never
+ * affected.
+ */
+
+/* Smaller, brand-consistent scrollbars in the log stream and other
+ * scrollable surfaces. Webkit only; on Firefox the default is fine. */
+.log-stream::-webkit-scrollbar,
+.threadtrace-prose pre::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.log-stream::-webkit-scrollbar-track,
+.threadtrace-prose pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+.log-stream::-webkit-scrollbar-thumb,
+.threadtrace-prose pre::-webkit-scrollbar-thumb {
+  background: #5C524D;
+  border-radius: 4px;
+}
+.log-stream::-webkit-scrollbar-thumb:hover,
+.threadtrace-prose pre::-webkit-scrollbar-thumb:hover {
+  background: #8A7E76;
+}
+
+/* Print: drop the chrome, keep the report. */
+@media print {
+  header, footer, aside, .tab-btn { display: none !important; }
+  main { width: 100%; }
+  body { background: #FFFFFF; }
+  .threadtrace-prose { color: #000000; }
+}

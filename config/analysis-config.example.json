@@ -1,0 +1,42 @@
+{
+  "product": "ThreadTrace",
+  "_comment": "Copy this file to analysis-config.json and edit for your matter. The pipeline reads analysis-config.json if present, otherwise this example.",
+
+  "relationship_context": "two parties in an ongoing professional correspondence",
+
+  "parties": [
+    {
+      "id": "party_a",
+      "display_name": "Party A",
+      "role": "counterparty",
+      "_direction": "from",
+      "channel_ids": []
+    },
+    {
+      "id": "party_b",
+      "display_name": "Party B",
+      "role": "primary",
+      "_direction": "to",
+      "channel_ids": []
+    }
+  ],
+
+  "analysis_goals": ["clarify_scope", "surface_disagreement", "repair_trust", "de_escalate"],
+
+  "corpus_path": "corpus/organized",
+
+  "llm": {
+    "backend": "cloud",
+    "_backend_options": "cloud | local | stub",
+    "endpoints": [
+      {
+        "name": "local",
+        "url": "http://localhost:11434/api/chat",
+        "model": "qwen2.5:14b-instruct",
+        "workers": 2,
+        "max_ctx": 16384
+      }
+    ],
+    "api_key_env": "THREADTRACE_LLM_KEY"
+  }
+}

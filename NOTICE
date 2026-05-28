@@ -1,0 +1,55 @@
+ThreadTrace — a Correspondence Intelligence System
+Copyright (c) 2026 ThreadTrace contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+------------------------------------------------------------------------------
+Attribution
+------------------------------------------------------------------------------
+
+ThreadTrace's enrichment layer applies behavioral-coding rubrics that are
+informed by established, independently published academic frameworks in
+psychology, communication science, and behavioral analysis. ThreadTrace does
+not reproduce those works; the `reference/` directory contains ThreadTrace's
+own paraphrased synthesis of the concepts, written for this project.
+
+The named frameworks and their primary authors are credited in full in
+`reference/SOURCES.md`. ThreadTrace claims no authorship of, and no rights in,
+the underlying academic frameworks themselves. Those frameworks remain the
+intellectual contribution of their respective authors. ThreadTrace's
+contribution is the pipeline, the schema, the rubrics-as-code, and the
+synthesis text — all original to this project.
+
+If you redistribute ThreadTrace or a derivative work, retain this NOTICE file
+and `reference/SOURCES.md` so downstream users can trace the framework
+attribution.
+
+------------------------------------------------------------------------------
+Third-party dependencies
+------------------------------------------------------------------------------
+
+The pipeline's optional extract/report/test stages depend on the following
+open-source packages, each under its own permissive license:
+
+  matplotlib   — Matplotlib License (BSD-style)
+  pandas       — BSD 3-Clause License
+  numpy        — BSD 3-Clause License
+  openpyxl     — MIT License
+  pypdf        — BSD 3-Clause License
+  pytest       — MIT License
+
+These packages are not redistributed with ThreadTrace; they are installed by
+the adopter via `requirements.txt`.
+
+------------------------------------------------------------------------------
+Scope of the license
+------------------------------------------------------------------------------
+
+The Apache-2.0 license in LICENSE covers the ThreadTrace pipeline and all
+content in this repository.
+
+The ThreadTrace Pro bundle — the worked domain examples, configuration
+presets, adaptation playbook, and cheat-sheet sold separately — is NOT covered
+by this Apache-2.0 license. Those assets are distributed under a separate
+commercial license (see the EULA included with the Pro bundle). The free
+pipeline in this repository is, and remains, fully functional on its own.

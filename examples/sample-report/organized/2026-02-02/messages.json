@@ -1,0 +1,26 @@
+{
+  "date": "2026-02-02",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "16:48",
+      "direction": "to",
+      "type": "text",
+      "body": "Hi Dana — quick heads up: the dashboard milestone needs a few more days. A third-party API changed under us. New target is Feb 6."
+    },
+    {
+      "idx": 1,
+      "time": "17:15",
+      "direction": "from",
+      "type": "text",
+      "body": "Okay — thanks for flagging it early. A few days is fine, just keep us posted."
+    },
+    {
+      "idx": 2,
+      "time": "17:20",
+      "direction": "to",
+      "type": "text",
+      "body": "Will do. We do not expect this to affect the April launch."
+    }
+  ]
+}

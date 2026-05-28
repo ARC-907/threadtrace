@@ -1,0 +1,19 @@
+{
+  "date": "2026-02-06",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "14:30",
+      "direction": "to",
+      "type": "text",
+      "body": "Update: we are close, but QA found two blockers this morning. Realistically this lands early next week."
+    },
+    {
+      "idx": 1,
+      "time": "15:01",
+      "direction": "from",
+      "type": "text",
+      "body": "Okay. Starting to lose a little visibility here — can we get something firmer?"
+    }
+  ]
+}

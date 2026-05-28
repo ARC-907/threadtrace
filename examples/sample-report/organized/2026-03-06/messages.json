@@ -1,0 +1,33 @@
+{
+  "date": "2026-03-06",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "08:50",
+      "direction": "from",
+      "type": "text",
+      "body": "It is March 6. The milestone is not delivered. We are now five weeks past the original date and our April launch is genuinely at risk."
+    },
+    {
+      "idx": 1,
+      "time": "09:30",
+      "direction": "to",
+      "type": "text",
+      "body": "You are right and I am not going to make excuses. The build is done; it failed our security review last night and we are fixing it."
+    },
+    {
+      "idx": 2,
+      "time": "10:15",
+      "direction": "from",
+      "type": "text",
+      "body": "I appreciate the honesty, but our statement of work committed to Feb 2. We need to talk about what happens if April moves."
+    },
+    {
+      "idx": 3,
+      "time": "10:40",
+      "direction": "to",
+      "type": "text",
+      "body": "Let us get on a call this week. I want to walk you through the plan, not just send dates."
+    }
+  ]
+}

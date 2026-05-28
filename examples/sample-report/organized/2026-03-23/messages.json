@@ -1,0 +1,33 @@
+{
+  "date": "2026-03-23",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "09:05",
+      "direction": "from",
+      "type": "text",
+      "body": "Marcus — leadership here has asked me to hold the next invoice until we see delivery. I did not want it to get to this point."
+    },
+    {
+      "idx": 1,
+      "time": "09:38",
+      "direction": "to",
+      "type": "text",
+      "body": "That is a serious step and I understand why you are taking it. Can you give me 48 hours to come back with a concrete remedy?"
+    },
+    {
+      "idx": 2,
+      "time": "10:02",
+      "direction": "from",
+      "type": "text",
+      "body": "48 hours, yes. I want this to work, Marcus. I am not looking for a fight."
+    },
+    {
+      "idx": 3,
+      "time": "10:15",
+      "direction": "to",
+      "type": "text",
+      "body": "Thank you. So do I. You will hear from me Wednesday with something real."
+    }
+  ]
+}

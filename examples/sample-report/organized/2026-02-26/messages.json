@@ -1,0 +1,33 @@
+{
+  "date": "2026-02-26",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "09:12",
+      "direction": "from",
+      "type": "text",
+      "body": "Marcus, the credentials went out last Thursday. Where do things stand? I need a real answer this time."
+    },
+    {
+      "idx": 1,
+      "time": "13:48",
+      "direction": "to",
+      "type": "text",
+      "body": "We received them Friday. We are integrating now. I would rather not give you another date I cannot hit, so let me confirm internally first."
+    },
+    {
+      "idx": 2,
+      "time": "14:05",
+      "direction": "from",
+      "type": "text",
+      "body": "I would honestly prefer a date, even a conservative one. The silence is harder than bad news."
+    },
+    {
+      "idx": 3,
+      "time": "16:30",
+      "direction": "to",
+      "type": "text",
+      "body": "Understood. March 4. That is conservative and I intend to beat it."
+    }
+  ]
+}

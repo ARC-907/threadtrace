@@ -1,0 +1,90 @@
+# === ThreadTrace ===
+
+# --- Secrets / credentials — NEVER COMMIT ---
+keys.json
+keys.*.json
+*.key
+*.pem
+
+# --- Per-matter analysis config — may name real parties; never committed ---
+# (config/analysis-config.example.json is the committed generic template)
+config/analysis-config.json
+.env
+.env.*
+**/.token
+**/.password
+**/.cookie_secret
+riuterkey.txt
+Voyager.txt
+
+# --- User correspondence data — privacy-sensitive, never committed ---
+# (examples/raw/ holds the fictional sample input and IS tracked)
+corpus/raw/*
+corpus/organized/*
+!**/.gitkeep
+!**/README.md
+
+# --- Generated outputs ---
+output/
+**/output/
+reports/
+**/reports/generated/
+examples/sample-corpus/
+*.bundle
+*.tar.gz
+*.zip
+
+# --- Python / IDE / OS scratch ---
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/
+.venv/
+venv/
+.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.bak
+
+# --- Working scratch — not part of the shipped product ---
+internal-planning/
+
+# --- ThreadTrace Pro bundle — sold separately, NOT part of the free repo ---
+# (the Pro worked examples / presets / playbook / cheat-sheet are
+#  commercially licensed; staged here for separate packaging)
+pro-bundle/
+
+# --- Productization planning — internal, does not ship ---
+productization-plan/
+
+# === Cruft prevention (added 2026-05-27 by portfolio sweep) ===
+# These patterns are blocked by default because operator-side tooling, IDE
+# config, planning material, and superseded code repeatedly leaked into
+# shipping repos. Provenance of removed-superseded content lives in the
+# ARC-907/products-cloud-archive bundles, NOT in product repos.
+
+# Operator-side / internal planning
+
+# IDE / editor config
+.vscode/
+.obsidian/
+
+# Cloudflare wrangler cache (contains operator email + account ID)
+.wrangler/
+
+# Superseded / cold-storage
+archive/
+legacy/
+
+# Operator dev tooling
+tools/
+pre-publish-grep.ps1
+pre-publish-grep.sh
+audit-fix.ps1
+audit-fix.sh
+
+# OS junk
+desktop.ini

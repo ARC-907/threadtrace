@@ -1,0 +1,26 @@
+{
+  "date": "2026-04-16",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "14:00",
+      "direction": "to",
+      "type": "text",
+      "body": "Milestone delivered to staging this morning, six days ahead of the April 22 date. QA and security both passed."
+    },
+    {
+      "idx": 1,
+      "time": "14:35",
+      "direction": "from",
+      "type": "text",
+      "body": "Confirmed on our side — it looks solid. Thank you for turning this around."
+    },
+    {
+      "idx": 2,
+      "time": "15:10",
+      "direction": "to",
+      "type": "text",
+      "body": "Thank you for staying at the table when it would have been easier not to. Let us keep this pace through launch."
+    }
+  ]
+}

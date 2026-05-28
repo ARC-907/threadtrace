@@ -1,0 +1,19 @@
+{
+  "date": "2026-01-20",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "10:05",
+      "direction": "to",
+      "type": "text",
+      "body": "Monday update: auth flow is complete and the dashboard shell is about 60 percent. On track for Feb 2."
+    },
+    {
+      "idx": 1,
+      "time": "10:22",
+      "direction": "from",
+      "type": "text",
+      "body": "Love it. Looks great so far — appreciate the steady updates."
+    }
+  ]
+}

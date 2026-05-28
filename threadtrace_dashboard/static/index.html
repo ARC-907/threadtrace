@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ThreadTrace Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Brand palette wired into Tailwind so utility classes work everywhere.
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          paper:    "#F4EDE4",
+          paper2:   "#EBE2D6",
+          ink:      "#2A2523",
+          ink2:     "#3D3633",
+          ink3:     "#5C524D",
+          muted:    "#8A7E76",
+          rust:     "#B8533A",
+          rust2:    "#9F4530",
+          rule:     "#D4C8B8",
+          ok:       "#4F7A52",
+          warn:     "#B58838",
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
+          body:    ['"Figtree"', "ui-sans-serif", "system-ui", "sans-serif"],
+          mono:    ['"IBM Plex Mono"', "ui-monospace", "Menlo", "Consolas", "monospace"],
+        },
+      },
+    },
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  [x-cloak] { display: none !important; }
+
+  /* Render the report markdown with the same paper palette as the chrome. */
+  .threadtrace-prose {
+    color: #2A2523;
+    font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.65;
+  }
+  .threadtrace-prose h1,
+  .threadtrace-prose h2,
+  .threadtrace-prose h3 {
+    font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    color: #2A2523;
+    line-height: 1.2;
+    margin-top: 1.6em;
+    margin-bottom: 0.5em;
+  }
+  .threadtrace-prose h1 { font-size: 1.6rem; }
+  .threadtrace-prose h2 { font-size: 1.25rem; }
+  .threadtrace-prose h3 { font-size: 1.05rem; }
+  .threadtrace-prose p  { margin: 0.85em 0; }
+  .threadtrace-prose a  { color: #9F4530; text-decoration: underline; text-underline-offset: 2px; }
+  .threadtrace-prose a:hover { color: #B8533A; }
+  .threadtrace-prose code {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    background: #EBE2D6;
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+  .threadtrace-prose pre {
+    background: #2A2523;
+    color: #F4EDE4;
+    padding: 1em;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+  }
+  .threadtrace-prose pre code { background: transparent; padding: 0; }
+  .threadtrace-prose blockquote {
+    border-left: 3px solid #B8533A;
+    background: #EBE2D6;
+    padding: 0.6em 1em;
+    margin: 1em 0;
+    color: #3D3633;
+  }
+  .threadtrace-prose blockquote strong { color: #2A2523; }
+  .threadtrace-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1em 0;
+    font-size: 0.92em;
+  }
+  .threadtrace-prose th,
+  .threadtrace-prose td {
+    border-bottom: 1px solid #D4C8B8;
+    padding: 0.5em 0.8em;
+    text-align: left;
+    vertical-align: top;
+  }
+  .threadtrace-prose th {
+    font-weight: 600;
+    background: #EBE2D6;
+    color: #2A2523;
+  }
+  .threadtrace-prose img {
+    max-width: 100%;
+    border-radius: 6px;
+    border: 1px solid #D4C8B8;
+    background: #FFFFFF;
+  }
+  .threadtrace-prose ul,
+  .threadtrace-prose ol {
+    padding-left: 1.4em;
+    margin: 0.85em 0;
+  }
+  .threadtrace-prose li { margin: 0.25em 0; }
+
+  /* JSON editor textarea — fixed-width and large enough to actually edit. */
+  .json-editor {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    background: #FBF6EE;
+    color: #2A2523;
+    border: 1px solid #D4C8B8;
+    border-radius: 4px;
+    width: 100%;
+    min-height: 28rem;
+    padding: 0.75rem 1rem;
+    resize: vertical;
+    tab-size: 2;
+  }
+  .json-editor:focus {
+    outline: 2px solid #B8533A;
+    outline-offset: -1px;
+    border-color: #B8533A;
+  }
+
+  /* Live log stream — terminal-ish but in the brand palette. */
+  .log-stream {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    background: #2A2523;
+    color: #F4EDE4;
+    padding: 1rem;
+    border-radius: 6px;
+    min-height: 14rem;
+    max-height: 28rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log-stream .cmd { color: #DBA876; }
+  .log-stream .err { color: #E89B86; }
+  .log-stream .ok  { color: #9CC79F; }
+
+  /* Sidebar matter buttons — left-aligned cards. */
+  .matter-card {
+    transition: all 120ms ease;
+  }
+  .matter-card:hover:not(.is-active) {
+    border-color: #B8533A;
+    transform: translateY(-1px);
+  }
+  .matter-card.is-active {
+    background: #2A2523;
+    color: #F4EDE4;
+    border-color: #2A2523;
+  }
+  .matter-card.is-active .meta { color: #DBA876; }
+  .matter-card.is-active .stat { color: #F4EDE4; }
+
+  /* Status dot for tasks. */
+  .dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; }
+  .dot.queued  { background: #D4C8B8; }
+  .dot.running { background: #B58838; animation: pulse 1.2s infinite; }
+  .dot.done    { background: #4F7A52; }
+  .dot.error   { background: #B8533A; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.45; }
+  }
+
+  /* Tab strip. */
+  .tab-btn {
+    padding: 0.45rem 0.9rem;
+    border-bottom: 2px solid transparent;
+    color: #5C524D;
+    font-weight: 500;
+    transition: all 100ms ease;
+  }
+  .tab-btn:hover { color: #2A2523; }
+  .tab-btn.is-active {
+    color: #2A2523;
+    border-color: #B8533A;
+  }
+</style>
+</head>
+<body class="bg-paper text-ink min-h-screen font-body antialiased">
+
+<div x-data="dashboard()" x-init="boot()" x-cloak class="min-h-screen flex flex-col">
+
+  <!-- ─── Top bar ─────────────────────────────────────────────────────── -->
+  <header class="border-b border-rule bg-paper sticky top-0 z-10">
+    <div class="max-w-[1500px] mx-auto px-6 py-3 flex items-center justify-between gap-6">
+      <div class="flex items-baseline gap-3">
+        <div class="w-2 h-2 rounded-full bg-rust"></div>
+        <h1 class="text-xl font-display font-semibold tracking-tight">ThreadTrace</h1>
+        <span class="text-xs font-mono text-muted">v<span x-text="version"></span></span>
+      </div>
+      <div class="hidden md:flex items-center gap-6 text-xs">
+        <div class="flex items-baseline gap-2">
+          <span class="text-muted uppercase tracking-wider">Corpus</span>
+          <span class="font-mono text-ink2 break-all max-w-[36rem] truncate" x-text="corpusRoot || '—'"></span>
+        </div>
+        <button @click="loadMatters()" class="text-rust hover:text-rust2 font-medium">
+          refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── Main layout: sidebar + detail panel ─────────────────────────── -->
+  <div class="flex-1 max-w-[1500px] mx-auto w-full px-6 py-6 grid grid-cols-12 gap-6">
+
+    <!-- Sidebar — matter list -->
+    <aside class="col-span-4 lg:col-span-3">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs uppercase tracking-wider text-muted font-medium">
+          Matters
+          <span class="text-muted" x-text="`(${matters.length})`"></span>
+        </h2>
+      </div>
+
+      <div class="space-y-2">
+        <template x-if="!matters.length && !loadingList">
+          <div class="text-sm text-ink3 bg-paper2 border border-rule rounded-md p-4 leading-relaxed">
+            <p class="mb-2">No matters discovered.</p>
+            <p>
+              Drop a directory containing
+              <code class="font-mono text-rust">report.md</code> under the
+              corpus root, or run the pipeline against your corpus.
+            </p>
+          </div>
+        </template>
+
+        <template x-for="m in matters" :key="m.slug">
+          <button @click="selectMatter(m.slug)"
+            :class="selected === m.slug ? 'matter-card is-active' : 'matter-card bg-paper2 hover:bg-paper border-rule'"
+            class="w-full text-left border rounded-md p-3">
+            <div class="font-display font-medium text-sm leading-snug" x-text="m.title"></div>
+            <div class="meta text-[11px] font-mono text-muted mt-1" x-text="m.slug"></div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px]">
+              <span class="stat text-ink3">
+                <span class="font-medium" x-text="m.stats?.message_count || 0"></span>
+                msgs
+              </span>
+              <span class="stat text-ink3" x-show="m.stats?.date_range">
+                <span x-text="m.stats?.date_range?.[0]"></span>
+                &rarr;
+                <span x-text="m.stats?.date_range?.[1]"></span>
+              </span>
+              <span class="stat text-ok" x-show="m.has_sentiment_chart">chart</span>
+              <span class="stat text-ok" x-show="m.stats?.has_index">indexed</span>
+            </div>
+          </button>
+        </template>
+      </div>
+    </aside>
+
+    <!-- Detail panel -->
+    <main class="col-span-8 lg:col-span-9">
+
+      <template x-if="!selected && !loadingList">
+        <div class="bg-paper2 border border-rule rounded-md p-8 text-ink3">
+          <h2 class="font-display text-lg font-semibold text-ink mb-2">Select a matter to begin</h2>
+          <p class="text-sm leading-relaxed max-w-2xl">
+            ThreadTrace produces a three-part report — timeline of state
+            changes, issue map, sentiment trajectory — from any two-party
+            correspondence. Pick a matter on the left to view its report,
+            edit its analysis config, trigger a pipeline run, or rebuild
+            the chart and index.
+          </p>
+          <p class="text-xs text-muted mt-4 leading-relaxed max-w-2xl">
+            Decision support — not a diagnosis, not proof. The pipeline
+            organizes and highlights patterns in messages you supply; the
+            interpretation remains yours.
+          </p>
+        </div>
+      </template>
+
+      <template x-if="selected">
+        <div>
+          <!-- Header strip -->
+          <div class="flex items-baseline justify-between mb-2">
+            <div>
+              <h2 class="font-display text-2xl font-semibold tracking-tight" x-text="selectedMatter?.title"></h2>
+              <div class="text-xs font-mono text-muted mt-1" x-text="selectedMatter?.slug"></div>
+            </div>
+            <div class="text-xs text-ink3 text-right space-y-0.5">
+              <div>
+                <span class="font-medium text-ink2" x-text="selectedMatter?.stats?.message_count || 0"></span>
+                messages across
+                <span class="font-medium text-ink2" x-text="selectedMatter?.stats?.date_count || 0"></span>
+                dates
+              </div>
+              <div x-show="selectedMatter?.stats?.date_range" x-cloak>
+                <span class="font-mono" x-text="selectedMatter?.stats?.date_range?.[0]"></span>
+                &rarr;
+                <span class="font-mono" x-text="selectedMatter?.stats?.date_range?.[1]"></span>
+              </div>
+              <div class="text-muted">
+                <span x-text="selectedMatter?.stats?.enriched_count || 0"></span>
+                of
+                <span x-text="selectedMatter?.stats?.date_count || 0"></span>
+                dates enriched
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab strip -->
+          <div class="flex items-center gap-1 border-b border-rule mb-4">
+            <button @click="setTab('report')" :class="tab === 'report' ? 'tab-btn is-active' : 'tab-btn'">Report</button>
+            <button @click="setTab('config')" :class="tab === 'config' ? 'tab-btn is-active' : 'tab-btn'">Config</button>
+            <button @click="setTab('run')"    :class="tab === 'run'    ? 'tab-btn is-active' : 'tab-btn'">Run</button>
+            <button @click="setTab('charts')" :class="tab === 'charts' ? 'tab-btn is-active' : 'tab-btn'">Charts</button>
+            <button @click="setTab('sources')" :class="tab === 'sources' ? 'tab-btn is-active' : 'tab-btn'">Sources</button>
+          </div>
+
+          <!-- Error banner -->
+          <template x-if="error">
+            <div class="bg-paper2 border border-rust rounded-md p-4 text-sm text-ink2 mb-4">
+              <div class="font-medium text-rust mb-1">Error</div>
+              <div x-text="error" class="font-mono text-xs"></div>
+            </div>
+          </template>
+
+          <!-- ─── Tab: Report ─── -->
+          <template x-if="tab === 'report'">
+            <div>
+              <article class="bg-white border border-rule rounded-md p-8 threadtrace-prose"
+                x-html="renderedHtml"></article>
+              <div class="mt-4 p-4 bg-paper2 border-l-4 border-rust rounded text-xs text-ink2 leading-relaxed">
+                <strong class="text-ink">Decision support, not diagnosis.</strong>
+                ThreadTrace organizes and highlights patterns in messages
+                you supply. Behavioral signals here are produced by an
+                automated pipeline and can be wrong — treat them as a
+                starting point for human review, not a conclusion. Confirm
+                you are authorized to analyze the underlying
+                correspondence before relying on this report.
+              </div>
+            </div>
+          </template>
+
+          <!-- ─── Tab: Config ─── -->
+          <template x-if="tab === 'config'">
+            <div>
+              <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
+                <div>
+                  <div class="font-display text-base font-semibold">Analysis config</div>
+                  <div class="text-xs text-muted font-mono mt-0.5" x-text="configPath || '—'"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="text-xs text-ink3 mr-1">Apply preset:</label>
+                  <select x-model="presetChoice" class="bg-paper2 border border-rule rounded px-2 py-1 text-sm font-body">
+                    <option value="">— choose preset —</option>
+                    <template x-for="p in presets" :key="p.name">
+                      <option :value="p.name" x-text="p.name"></option>
+                    </template>
+                  </select>
+                  <button @click="applyPreset()"
+                    :disabled="!presetChoice || savingConfig"
+                    class="text-sm px-3 py-1 rounded bg-ink2 text-paper hover:bg-ink disabled:opacity-40 disabled:cursor-not-allowed">
+                    Apply
+                  </button>
+                </div>
+              </div>
+
+              <template x-if="presetChoice">
+                <div class="text-xs text-ink3 mb-2 bg-paper2 border border-rule rounded px-3 py-2">
+                  <span x-text="presetInfo(presetChoice)?.relationship_context || ''"></span>
+                </div>
+              </template>
+
+              <textarea x-model="configText" class="json-editor"
+                spellcheck="false" autocomplete="off"></textarea>
+
+              <div class="flex items-center justify-between mt-3 gap-3">
+                <div class="text-xs text-ink3">
+                  <span x-show="!configDirty && !savingConfig">In sync with file.</span>
+                  <span x-show="configDirty && !savingConfig" class="text-warn">Unsaved changes.</span>
+                  <span x-show="savingConfig" class="text-rust">Saving…</span>
+                  <span x-show="configError" class="text-rust" x-text="configError"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button @click="reloadConfig()"
+                    class="text-sm px-3 py-1 rounded border border-rule text-ink2 hover:bg-paper2">
+                    Revert
+                  </button>
+                  <button @click="saveConfig()"
+                    :disabled="!configDirty || savingConfig"
+                    class="text-sm px-3 py-1 rounded bg-rust text-paper hover:bg-rust2 disabled:opacity-40 disabled:cursor-not-allowed">
+                    Save config
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- ─── Tab: Run ─── -->
+          <template x-if="tab === 'run'">
+            <div>
+              <div class="bg-paper2 border border-rule rounded-md p-4 mb-4">
+                <div class="flex items-center justify-between gap-4">
+                  <div class="text-sm text-ink2 leading-relaxed max-w-2xl">
+                    <span class="font-display font-medium text-ink">Run the pipeline.</span>
+                    This triggers the enrichment + report stages for this
+                    matter against the configured corpus. Output streams
+                    below as it runs. Uses the offline stub enrichment by
+                    default — wire an LLM endpoint in the config tab for
+                    analysis-grade output.
+                  </div>
+                  <div class="flex flex-col items-end gap-2">
+                    <button @click="startRun()"
+                      :disabled="taskRunning"
+                      class="text-sm px-4 py-2 rounded bg-rust text-paper hover:bg-rust2 disabled:opacity-40 disabled:cursor-not-allowed font-medium">
+                      <span x-show="!taskRunning">Run pipeline</span>
+                      <span x-show="taskRunning">Running…</span>
+                    </button>
+                    <button @click="syncIndex()"
+                      :disabled="taskRunning"
+                      class="text-xs px-3 py-1 rounded border border-rule text-ink2 hover:bg-paper disabled:opacity-40">
+                      Rebuild _index.sqlite
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <template x-if="currentTask">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="text-xs text-ink3 flex items-center gap-2">
+                      <span class="dot" :class="currentTask.status"></span>
+                      <span class="font-mono" x-text="currentTask.id?.slice(0,8) || ''"></span>
+                      <span class="text-muted">·</span>
+                      <span x-text="currentTask.kind"></span>
+                      <span class="text-muted">·</span>
+                      <span x-text="currentTask.status"></span>
+                      <template x-if="currentTask.returncode !== null && currentTask.returncode !== undefined">
+                        <span class="text-muted">· rc=<span x-text="currentTask.returncode"></span></span>
+                      </template>
+                    </div>
+                    <div class="text-xs text-muted font-mono" x-text="taskDuration(currentTask)"></div>
+                  </div>
+                  <pre class="log-stream" x-text="currentTask.log?.join('\n') || ''"></pre>
+                </div>
+              </template>
+
+              <template x-if="!currentTask">
+                <div class="text-sm text-ink3 italic">No task yet. Click <span class="text-ink2 font-medium">Run pipeline</span> to start one.</div>
+              </template>
+            </div>
+          </template>
+
+          <!-- ─── Tab: Charts ─── -->
+          <template x-if="tab === 'charts'">
+            <div>
+              <div class="bg-paper2 border border-rule rounded-md p-4 mb-4 flex items-center justify-between gap-4">
+                <div class="text-sm text-ink2 leading-relaxed max-w-2xl">
+                  <span class="font-display font-medium text-ink">Re-render the report.</span>
+                  Rebuilds the report markdown and sentiment chart from
+                  the current enrichment without re-running the LLM
+                  passes. Useful after editing rubric prompts in
+                  <code class="font-mono text-xs">pipeline/run_pipeline.py</code>
+                  or fixing a downstream report-builder bug.
+                </div>
+                <button @click="startRerender()"
+                  :disabled="taskRunning"
+                  class="text-sm px-4 py-2 rounded bg-rust text-paper hover:bg-rust2 disabled:opacity-40 disabled:cursor-not-allowed font-medium">
+                  <span x-show="!taskRunning">Re-render charts</span>
+                  <span x-show="taskRunning">Working…</span>
+                </button>
+              </div>
+
+              <template x-if="selectedMatter?.has_sentiment_chart">
+                <div class="bg-white border border-rule rounded-md p-4">
+                  <div class="text-xs text-muted uppercase tracking-wider mb-2">Sentiment trajectory</div>
+                  <img :src="chartUrl()" alt="Sentiment chart" class="max-w-full rounded border border-rule">
+                </div>
+              </template>
+              <template x-if="!selectedMatter?.has_sentiment_chart">
+                <div class="text-sm text-ink3 italic">
+                  No sentiment chart on disk yet. Run the pipeline or
+                  re-render to produce one.
+                </div>
+              </template>
+
+              <template x-if="currentTask && currentTask.kind === 'rerender'">
+                <div class="mt-4">
+                  <div class="text-xs text-ink3 flex items-center gap-2 mb-2">
+                    <span class="dot" :class="currentTask.status"></span>
+                    <span class="font-mono" x-text="currentTask.id?.slice(0,8)"></span>
+                    <span x-text="currentTask.status"></span>
+                  </div>
+                  <pre class="log-stream" x-text="currentTask.log?.join('\n') || ''"></pre>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- ─── Tab: Sources ─── -->
+          <template x-if="tab === 'sources'">
+            <article class="bg-white border border-rule rounded-md p-8 threadtrace-prose"
+              x-html="sourcesHtml || '<p class=\'text-ink3\'>Loading sources attestation…</p>'"></article>
+          </template>
+
+        </div>
+      </template>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-rule bg-paper">
+    <div class="max-w-[1500px] mx-auto px-6 py-3 text-xs text-muted flex flex-wrap gap-x-4 gap-y-1 justify-between">
+      <div>
+        ThreadTrace Dashboard v<span x-text="version"></span>
+        — local-trust posture, bound to 127.0.0.1.
+      </div>
+      <div>
+        Decision support, not diagnosis. Confirm you are authorized to
+        analyze the underlying correspondence.
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+function dashboard() {
+  return {
+    // ─── State ────────────────────────────────────────────────────────
+    version: "0.1.0",
+    corpusRoot: "",
+    matters: [],
+    selected: null,
+    selectedMatter: null,
+    tab: "report",
+    loadingList: false,
+    error: "",
+
+    // Report HTML
+    renderedHtml: "",
+    sourcesHtml: "",
+
+    // Config
+    configText: "",
+    configOriginal: "",
+    configPath: "",
+    configError: "",
+    savingConfig: false,
+    presets: [],
+    presetChoice: "",
+
+    // Tasks
+    currentTask: null,
+    taskPollHandle: null,
+
+    // ─── Computed ─────────────────────────────────────────────────────
+    get configDirty() {
+      return this.configText !== this.configOriginal;
+    },
+    get taskRunning() {
+      return this.currentTask && (this.currentTask.status === "queued" || this.currentTask.status === "running");
+    },
+
+    // ─── Boot ─────────────────────────────────────────────────────────
+    async boot() {
+      await Promise.all([this.loadMatters(), this.loadPresets()]);
+    },
+
+    async loadMatters() {
+      this.loadingList = true;
+      this.error = "";
+      try {
+        const r = await fetch("/api/matters");
+        if (!r.ok) throw new Error(`/api/matters returned ${r.status}`);
+        const data = await r.json();
+        this.corpusRoot = data.corpus_root || "";
+        this.matters = data.matters || [];
+        // Auto-open the most recently modified matter the first time.
+        if (this.matters.length && !this.selected) {
+          this.selectMatter(this.matters[0].slug);
+        } else if (this.selected) {
+          this.selectedMatter = this.matters.find(m => m.slug === this.selected) || null;
+        }
+      } catch (e) {
+        this.error = `Failed to load matters: ${e.message}`;
+      } finally {
+        this.loadingList = false;
+      }
+    },
+
+    async loadPresets() {
+      try {
+        const r = await fetch("/api/configs/presets");
+        if (!r.ok) return;
+        const data = await r.json();
+        this.presets = data.presets || [];
+      } catch (e) {
+        // Non-fatal — presets are optional.
+        this.presets = [];
+      }
+    },
+
+    presetInfo(name) {
+      return this.presets.find(p => p.name === name);
+    },
+
+    // ─── Matter selection ─────────────────────────────────────────────
+    async selectMatter(slug) {
+      this.selected = slug;
+      this.selectedMatter = this.matters.find(m => m.slug === slug) || null;
+      this.error = "";
+      this.renderedHtml = "";
+      this.sourcesHtml = "";
+      this.configText = "";
+      this.configOriginal = "";
+      this.configPath = "";
+      this.tab = "report";
+      this.stopTaskPolling();
+      this.currentTask = null;
+      await this.loadTabContent();
+    },
+
+    async setTab(name) {
+      if (this.tab === name) return;
+      this.tab = name;
+      await this.loadTabContent();
+    },
+
+    async loadTabContent() {
+      if (!this.selected) return;
+      if (this.tab === "report") await this.loadReport();
+      else if (this.tab === "config") await this.loadConfig();
+      else if (this.tab === "sources") await this.loadSources();
+      // Run and charts tabs need no fetch on entry.
+    },
+
+    // ─── Report tab ───────────────────────────────────────────────────
+    async loadReport() {
+      this.renderedHtml = "<p class='text-ink3 italic'>Loading…</p>";
+      try {
+        const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/report`);
+        if (!r.ok) throw new Error(`report returned ${r.status}`);
+        this.renderedHtml = await r.text();
+      } catch (e) {
+        this.error = `Failed to load report: ${e.message}`;
+        this.renderedHtml = "";
+      }
+    },
+
+    async loadSources() {
+      this.sourcesHtml = "<p class='text-ink3 italic'>Loading…</p>";
+      try {
+        const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/sources`);
+        if (!r.ok) throw new Error(`sources returned ${r.status}`);
+        this.sourcesHtml = await r.text();
+      } catch (e) {
+        this.sourcesHtml = `<p class='text-rust'>Failed to load sources: ${e.message}</p>`;
+      }
+    },
+
+    // ─── Config tab ───────────────────────────────────────────────────
+    async loadConfig() {
+      this.configError = "";
+      try {
+        const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/config`);
+        if (!r.ok) throw new Error(`config returned ${r.status}`);
+        const data = await r.json();
+        const text = JSON.stringify(data.config || {}, null, 2);
+        this.configText = text;
+        this.configOriginal = text;
+        this.configPath = data.config_path || "";
+      } catch (e) {
+        this.configError = `Failed to load config: ${e.message}`;
+      }
+    },
+
+    reloadConfig() {
+      this.configText = this.configOriginal;
+      this.configError = "";
+    },
+
+    async saveConfig() {
+      this.configError = "";
+      let payload;
+      try {
+        payload = JSON.parse(this.configText);
+      } catch (e) {
+        this.configError = `Invalid JSON: ${e.message}`;
+        return;
+      }
+      this.savingConfig = true;
+      try {
+        const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/config`, {
+          method: "POST",
+          headers: {"content-type": "application/json"},
+          body: JSON.stringify(payload),
+        });
+        if (!r.ok) {
+          const detail = await r.text();
+          throw new Error(`save returned ${r.status}: ${detail}`);
+        }
+        this.configOriginal = this.configText;
+      } catch (e) {
+        this.configError = e.message;
+      } finally {
+        this.savingConfig = false;
+      }
+    },
+
+    async applyPreset() {
+      if (!this.presetChoice) return;
+      this.savingConfig = true;
+      this.configError = "";
+      try {
+        const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/apply-preset`, {
+          method: "POST",
+          headers: {"content-type": "application/json"},
+          body: JSON.stringify({preset: this.presetChoice}),
+        });
+        if (!r.ok) {
+          const detail = await r.text();
+          throw new Error(`apply-preset returned ${r.status}: ${detail}`);
+        }
+        await this.loadConfig();
+        this.presetChoice = "";
+      } catch (e) {
+        this.configError = e.message;
+      } finally {
+        this.savingConfig = false;
+      }
+    },
+
+    // ─── Pipeline tasks ───────────────────────────────────────────────
+    async startRun() {
+      await this.kickoffTask(`/api/matter/${encodeURIComponent(this.selected)}/run`);
+    },
+
+    async startRerender() {
+      await this.kickoffTask(`/api/matter/${encodeURIComponent(this.selected)}/rerender-charts`);
+    },
+
+    async syncIndex() {
+      await this.kickoffTask(`/api/matter/${encodeURIComponent(this.selected)}/sync-index`);
+    },
+
+    async kickoffTask(url) {
+      this.error = "";
+      try {
+        const r = await fetch(url, {method: "POST"});
+        if (!r.ok) {
+          const detail = await r.text();
+          throw new Error(`${url} returned ${r.status}: ${detail}`);
+        }
+        const data = await r.json();
+        this.currentTask = {
+          id: data.task_id,
+          kind: data.kind,
+          status: data.status,
+          log: [],
+          returncode: null,
+        };
+        this.startTaskPolling(data.task_id);
+      } catch (e) {
+        this.error = e.message;
+      }
+    },
+
+    startTaskPolling(taskId) {
+      this.stopTaskPolling();
+      this.taskPollHandle = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/tasks/${taskId}`);
+          if (!r.ok) {
+            this.stopTaskPolling();
+            return;
+          }
+          const snap = await r.json();
+          this.currentTask = snap;
+          if (snap.status === "done" || snap.status === "error") {
+            this.stopTaskPolling();
+            // Refresh matter stats so chart presence / index flag update.
+            await this.loadMatters();
+            this.selectedMatter = this.matters.find(m => m.slug === this.selected) || this.selectedMatter;
+            // If we re-rendered, also reload the report HTML.
+            if (snap.kind === "rerender" || snap.kind === "run") {
+              if (this.tab === "report") await this.loadReport();
+            }
+          }
+        } catch (e) {
+          // Network blip — try again next tick.
+        }
+      }, 1000);
+    },
+
+    stopTaskPolling() {
+      if (this.taskPollHandle) {
+        clearInterval(this.taskPollHandle);
+        this.taskPollHandle = null;
+      }
+    },
+
+    taskDuration(t) {
+      if (!t || !t.started_at) return "";
+      const end = (t.ended_at && t.ended_at > 0) ? t.ended_at : (Date.now() / 1000);
+      const secs = Math.max(0, Math.round(end - t.started_at));
+      if (secs < 60) return `${secs}s`;
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return `${m}m${s.toString().padStart(2, "0")}s`;
+    },
+
+    // ─── Charts ───────────────────────────────────────────────────────
+    chartUrl() {
+      if (!this.selected) return "";
+      // Cache-buster so re-renders refresh the image.
+      const tick = (this.currentTask && this.currentTask.ended_at) || 0;
+      return `/matter/${encodeURIComponent(this.selected)}/sentiment.png?t=${tick}`;
+    },
+
+  };
+}
+</script>
+</body>
+</html>

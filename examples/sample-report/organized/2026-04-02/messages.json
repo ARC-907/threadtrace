@@ -1,0 +1,26 @@
+{
+  "date": "2026-04-02",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "15:20",
+      "direction": "to",
+      "type": "text",
+      "body": "Here is the remedy, as promised: a dedicated engineer on Northwind full-time, a re-baselined plan to a hard April 22 date, and a 15 percent credit on the delayed milestone."
+    },
+    {
+      "idx": 1,
+      "time": "16:05",
+      "direction": "from",
+      "type": "text",
+      "body": "This is the first thing in weeks that feels like a plan. Let me take it to leadership."
+    },
+    {
+      "idx": 2,
+      "time": "16:40",
+      "direction": "to",
+      "type": "text",
+      "body": "Take the time you need. The credit applies whether or not you continue past this phase — that part is not conditional."
+    }
+  ]
+}

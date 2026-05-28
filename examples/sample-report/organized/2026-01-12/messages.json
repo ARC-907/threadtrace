@@ -1,0 +1,26 @@
+{
+  "date": "2026-01-12",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "09:14",
+      "direction": "to",
+      "type": "text",
+      "body": "Hi Dana — really glad to have Northwind on board. Kickoff deck is attached. We are targeting the first milestone (auth plus dashboard shell) for Feb 2."
+    },
+    {
+      "idx": 1,
+      "time": "09:40",
+      "direction": "from",
+      "type": "text",
+      "body": "Thanks Marcus! The team is excited. Feb 2 works great for us — that gives us runway before the April launch."
+    },
+    {
+      "idx": 2,
+      "time": "09:52",
+      "direction": "to",
+      "type": "text",
+      "body": "Perfect. We will send a progress note every Monday so you always know where things stand."
+    }
+  ]
+}

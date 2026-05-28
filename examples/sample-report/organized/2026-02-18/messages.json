@@ -1,0 +1,26 @@
+{
+  "date": "2026-02-18",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "17:40",
+      "direction": "to",
+      "type": "text",
+      "body": "Dana — I have to be straight with you. The milestone slipped again. Part of it is on us, and part is the staging credentials we asked for on the 9th that have not arrived."
+    },
+    {
+      "idx": 1,
+      "time": "18:05",
+      "direction": "from",
+      "type": "text",
+      "body": "That is the second slip in three weeks. I will chase the credentials today, but this is starting to worry me."
+    },
+    {
+      "idx": 2,
+      "time": "18:30",
+      "direction": "to",
+      "type": "text",
+      "body": "Fair. Once we have the credentials we think it is three days of work."
+    }
+  ]
+}

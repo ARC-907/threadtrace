@@ -1,0 +1,26 @@
+{
+  "date": "2026-04-09",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "10:30",
+      "direction": "from",
+      "type": "text",
+      "body": "Leadership approved continuing. We are cautiously back on. The dedicated engineer already made a good impression yesterday."
+    },
+    {
+      "idx": 1,
+      "time": "11:00",
+      "direction": "to",
+      "type": "text",
+      "body": "Genuinely glad to hear it. Weekly notes resume Monday, and I will personally flag any risk the moment I see it — not after."
+    },
+    {
+      "idx": 2,
+      "time": "11:18",
+      "direction": "from",
+      "type": "text",
+      "body": "That is all we needed from the start. Let us rebuild from here."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# pyproject.toml — minimal, dashboard-only.
+#
+# The ThreadTrace pipeline (under pipeline/) is invoked as plain Python
+# scripts and does not need packaging. This file exists solely to provide
+# a console-script entry point for the read-only dashboard
+# (threadtrace_dashboard/), so operators can do:
+#
+#     pip install -e .
+#     threadtrace-dashboard
+#
+# Tests still find the pipeline via sys.path manipulation in the test files
+# themselves (see tests/test_smoke_e2e.py); pytest discovery is left to
+# its defaults so existing CI invocations are unchanged.
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "threadtrace"
+version = "0.1.0"
+description = "ThreadTrace — open pipeline for correspondence intelligence."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "ThreadTrace contributors" }]
+
+# Dashboard runtime dependencies. The pipeline core remains stdlib-only;
+# extract/report stage deps are pinned in requirements.txt. We list the
+# dashboard deps here so `pip install .` builds a working
+# `threadtrace-dashboard` entry point without requiring requirements.txt
+# separately.
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "mistune>=3.0",
+]
+
+[project.scripts]
+threadtrace-dashboard = "threadtrace_dashboard.app:run"
+
+[tool.setuptools]
+packages = ["threadtrace_dashboard"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+threadtrace_dashboard = ["static/*.html", "static/*.css"]

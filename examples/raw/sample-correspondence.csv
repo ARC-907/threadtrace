@@ -1,0 +1,42 @@
+timestamp,sender,body
+2026-01-12 09:14,Atlas Web Services,Hi Dana — really glad to have Northwind on board. Kickoff deck is attached. We are targeting the first milestone (auth plus dashboard shell) for Feb 2.
+2026-01-12 09:40,Northwind Trading,Thanks Marcus! The team is excited. Feb 2 works great for us — that gives us runway before the April launch.
+2026-01-12 09:52,Atlas Web Services,Perfect. We will send a progress note every Monday so you always know where things stand.
+2026-01-20 10:05,Atlas Web Services,Monday update: auth flow is complete and the dashboard shell is about 60 percent. On track for Feb 2.
+2026-01-20 10:22,Northwind Trading,Love it. Looks great so far — appreciate the steady updates.
+2026-02-02 16:48,Atlas Web Services,Hi Dana — quick heads up: the dashboard milestone needs a few more days. A third-party API changed under us. New target is Feb 6.
+2026-02-02 17:15,Northwind Trading,Okay — thanks for flagging it early. A few days is fine, just keep us posted.
+2026-02-02 17:20,Atlas Web Services,Will do. We do not expect this to affect the April launch.
+2026-02-06 14:30,Atlas Web Services,Update: we are close, but QA found two blockers this morning. Realistically this lands early next week.
+2026-02-06 15:01,Northwind Trading,Okay. Starting to lose a little visibility here — can we get something firmer?
+2026-02-11 09:18,Northwind Trading,Hi Marcus — can you send an updated timeline? We had Feb 2, then Feb 6, now next week. I want to be sure April is still safe.
+2026-02-11 11:02,Atlas Web Services,Understood. Revised plan: dashboard milestone by Feb 18, and we still see April as achievable.
+2026-02-11 11:20,Northwind Trading,Thank you. Feb 18 — we will hold you to that one.
+2026-02-18 17:40,Atlas Web Services,Dana — I have to be straight with you. The milestone slipped again. Part of it is on us, and part is the staging credentials we asked for on the 9th that have not arrived.
+2026-02-18 18:05,Northwind Trading,That is the second slip in three weeks. I will chase the credentials today, but this is starting to worry me.
+2026-02-18 18:30,Atlas Web Services,Fair. Once we have the credentials we think it is three days of work.
+2026-02-26 09:12,Northwind Trading,Marcus, the credentials went out last Thursday. Where do things stand? I need a real answer this time.
+2026-02-26 13:48,Atlas Web Services,We received them Friday. We are integrating now. I would rather not give you another date I cannot hit, so let me confirm internally first.
+2026-02-26 14:05,Northwind Trading,I would honestly prefer a date, even a conservative one. The silence is harder than bad news.
+2026-02-26 16:30,Atlas Web Services,Understood. March 4. That is conservative and I intend to beat it.
+2026-03-06 08:50,Northwind Trading,It is March 6. The milestone is not delivered. We are now five weeks past the original date and our April launch is genuinely at risk.
+2026-03-06 09:30,Atlas Web Services,You are right and I am not going to make excuses. The build is done; it failed our security review last night and we are fixing it.
+2026-03-06 10:15,Northwind Trading,I appreciate the honesty, but our statement of work committed to Feb 2. We need to talk about what happens if April moves.
+2026-03-06 10:40,Atlas Web Services,Let us get on a call this week. I want to walk you through the plan, not just send dates.
+2026-03-13 11:00,Atlas Web Services,Following the call: revised schedule attached. The slip traces mostly to scope added in January that we never re-baselined.
+2026-03-13 11:25,Northwind Trading,I have to push back on that. Nothing was added — what you call new scope was in the original requirements doc.
+2026-03-13 11:48,Atlas Web Services,We read that section differently. Either way, pointing fingers does not ship the project.
+2026-03-13 12:10,Northwind Trading,Agreed it does not. But I need you to understand this is now a trust problem, not just a timeline problem.
+2026-03-23 09:05,Northwind Trading,Marcus — leadership here has asked me to hold the next invoice until we see delivery. I did not want it to get to this point.
+2026-03-23 09:38,Atlas Web Services,That is a serious step and I understand why you are taking it. Can you give me 48 hours to come back with a concrete remedy?
+2026-03-23 10:02,Northwind Trading,48 hours, yes. I want this to work, Marcus. I am not looking for a fight.
+2026-03-23 10:15,Atlas Web Services,Thank you. So do I. You will hear from me Wednesday with something real.
+2026-04-02 15:20,Atlas Web Services,Here is the remedy, as promised: a dedicated engineer on Northwind full-time, a re-baselined plan to a hard April 22 date, and a 15 percent credit on the delayed milestone.
+2026-04-02 16:05,Northwind Trading,This is the first thing in weeks that feels like a plan. Let me take it to leadership.
+2026-04-02 16:40,Atlas Web Services,Take the time you need. The credit applies whether or not you continue past this phase — that part is not conditional.
+2026-04-09 10:30,Northwind Trading,Leadership approved continuing. We are cautiously back on. The dedicated engineer already made a good impression yesterday.
+2026-04-09 11:00,Atlas Web Services,Genuinely glad to hear it. Weekly notes resume Monday, and I will personally flag any risk the moment I see it — not after.
+2026-04-09 11:18,Northwind Trading,That is all we needed from the start. Let us rebuild from here.
+2026-04-16 14:00,Atlas Web Services,Milestone delivered to staging this morning, six days ahead of the April 22 date. QA and security both passed.
+2026-04-16 14:35,Northwind Trading,Confirmed on our side — it looks solid. Thank you for turning this around.
+2026-04-16 15:10,Atlas Web Services,Thank you for staying at the table when it would have been easier not to. Let us keep this pace through launch.

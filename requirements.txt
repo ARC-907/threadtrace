@@ -1,0 +1,43 @@
+# ThreadTrace dependencies
+#
+# Tested Python versions: 3.10 - 3.14 (developed and tested on 3.14).
+#
+# The core pipeline (ingest, enrichment, runner) is Python standard library
+# only — no install needed to run enrichment against an LLM endpoint or the
+# offline stub backend.
+#
+# The packages below are required only for the extraction, visualization,
+# and reporting stages, and for the test suite.
+#
+# Python 3.14 note: matplotlib hits an infinite-recursion bug when it
+# deep-copies Path objects on 3.14. pipeline/report/build_report.py and
+# pipeline/extract/visualize.py install a small defensive shim for this. If you
+# run on a Python version outside the tested 3.10-3.14 range and the report
+# stage misbehaves, that shim is the first place to look.
+#
+# LLM backend note: the enrichment runner (run_pipeline.py) speaks the local
+# Ollama /api/chat API. A cloud model needs an OpenAI-compatible proxy in front
+# of it, or a small adapter — a native cloud adapter is on the v1.5 roadmap.
+# No extra package is required for either; this is documented in
+# docs/architecture.md.
+
+matplotlib>=3.7
+pandas>=2.0
+numpy>=1.24
+openpyxl>=3.1
+
+# Optional: PDF ingest (generic ingest adapter)
+pypdf>=4.0
+
+# Dashboard (threadtrace_dashboard/) — a read-only FastAPI viewer for the
+# reports the pipeline produces. The dashboard is a downstream consumer of
+# pipeline output and is bound to 127.0.0.1 by default. The pipeline core
+# itself remains standard-library only — these deps are dashboard-stage
+# only, parallel to matplotlib being a report-stage dep.
+fastapi>=0.110
+uvicorn>=0.27
+mistune>=3.0
+
+# Development / tests
+pytest>=7.4
+httpx>=0.27  # required by fastapi.testclient (test-only)

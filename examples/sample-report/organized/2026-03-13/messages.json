@@ -1,0 +1,33 @@
+{
+  "date": "2026-03-13",
+  "messages": [
+    {
+      "idx": 0,
+      "time": "11:00",
+      "direction": "to",
+      "type": "text",
+      "body": "Following the call: revised schedule attached. The slip traces mostly to scope added in January that we never re-baselined."
+    },
+    {
+      "idx": 1,
+      "time": "11:25",
+      "direction": "from",
+      "type": "text",
+      "body": "I have to push back on that. Nothing was added — what you call new scope was in the original requirements doc."
+    },
+    {
+      "idx": 2,
+      "time": "11:48",
+      "direction": "to",
+      "type": "text",
+      "body": "We read that section differently. Either way, pointing fingers does not ship the project."
+    },
+    {
+      "idx": 3,
+      "time": "12:10",
+      "direction": "from",
+      "type": "text",
+      "body": "Agreed it does not. But I need you to understand this is now a trust problem, not just a timeline problem."
+    }
+  ]
+}
