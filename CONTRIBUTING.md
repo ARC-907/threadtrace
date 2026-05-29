@@ -34,7 +34,7 @@ A fork is often a better path than a large upstream PR.
 ## Before you open a pull request
 
 1. **Open an issue first** for anything beyond a small fix.
-2. **Run the test suite** — `pytest` — and keep it green. 76 tests today.
+2. **Run the test suite** — `pytest` — and keep it green. 103 tests today.
 3. **Keep the JSON contract stable.** The pipeline stages are filesystem-
    coupled and the `events.json` schema is load-bearing. If you change a
    schema, update `pipeline/quality/schema_validator.py` and the tests.

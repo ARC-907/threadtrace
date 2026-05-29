@@ -4,7 +4,7 @@
 or email history into a structured analytical object — a timeline of state
 changes, an issue map, and a sentiment trajectory — not a fluffy recap.
 
-Python, Apache-2.0, 76 tests, runs offline. Configurable and extensible —
+Python, Apache-2.0, 103 tests, runs offline. Configurable and extensible —
 you can adapt it to a specific domain when you need to, but the default
 configuration works on any two-party correspondence out of the box.
 
@@ -185,7 +185,7 @@ optional — see [`docs/extending.md`](docs/extending.md) when you want it.
 | `corpus/` | Input data lands here (content gitignored — privacy-sensitive) |
 | `examples/` | A fictional sample corpus **and a committed rendered sample report** |
 | `docs/` | Architecture, the extension guide, and product/design notes |
-| `tests/` | 76 tests — smoke E2E, per-module unit tests, dashboard smoke tests |
+| `tests/` | 103 tests — smoke E2E, per-module unit tests, dashboard + security-middleware tests |
 
 ## Documentation
 
@@ -244,7 +244,7 @@ sold separately under a commercial license and is **not** covered by Apache-2.0.
 ## Status
 
 **v0.1 — a developer template.** The pipeline is decontaminated, test-covered
-(76 passing), and runs end-to-end offline. It is honestly a v0.1: the report
+(103 passing), and runs end-to-end offline. It is honestly a v0.1: the report
 ships three of six parts (parts 4–6 are the v1.5 roadmap), and there is no
 hosted multi-user app — but a small single-operator control-panel dashboard
 ([`docs/dashboard.md`](docs/dashboard.md)) does ship for local use. It is
