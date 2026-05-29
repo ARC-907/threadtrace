@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <title>ThreadTrace Dashboard</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Fonts vendored locally (woff2 + rewritten CSS) — see scripts/update-vendor.{ps1,sh} -->
+<link rel="stylesheet" href="/vendor/fonts.css">
+<!-- Tailwind Play CDN pinned to 3.4.16 + SRI; Alpine pinned to 3.14.1 + SRI -->
+<script src="https://cdn.tailwindcss.com/3.4.16"
+        integrity="sha384-mS5Uq7sE90lgbBDN8xgf34ibEgbZo4gB3tfLY40ZRle+M188BQw8onzNHg6GUZaA"
+        crossorigin="anonymous"></script>
 <script>
   // Brand palette wired into Tailwind so utility classes work everywhere.
   tailwind.config = {
@@ -35,7 +37,9 @@
     },
   };
 </script>
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"
+        integrity="sha384-l8f0VcPi/M1iHPv8egOnY/15TDwqgbOR1anMIJWvU6nLRgZVLTLSaNqi/TOoT5Fh"
+        crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/styles.css">
 <style>
   [x-cloak] { display: none !important; }
