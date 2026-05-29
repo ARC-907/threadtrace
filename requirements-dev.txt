@@ -1,0 +1,25 @@
+# ThreadTrace development + test dependencies
+#
+# Includes everything in requirements.txt PLUS the test runner and any
+# extra packages the test suite imports. Pinned to the same exact
+# versions the maintainer ran the test suite against (`pytest -q` ->
+# 103 passed) so CI and local installs see the same dependency graph.
+#
+# Install:
+#     pip install -r requirements-dev.txt
+#
+# For a runtime-only install (no test tooling) use requirements.txt.
+
+# Mirror the runtime pins. Keep these in sync with requirements.txt.
+matplotlib==3.10.8
+pandas==2.2.2
+numpy==2.2.6
+openpyxl==3.1.5
+pypdf==6.6.0
+fastapi==0.122.0
+uvicorn==0.38.0
+mistune==3.2.1
+
+# ── Test tooling ─────────────────────────────────────────────────────────────
+pytest==9.0.1
+httpx==0.28.1   # required by fastapi.testclient

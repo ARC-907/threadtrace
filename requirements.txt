@@ -1,4 +1,4 @@
-# ThreadTrace dependencies
+# ThreadTrace runtime dependencies
 #
 # Tested Python versions: 3.10 - 3.14 (developed and tested on 3.14).
 #
@@ -7,7 +7,12 @@
 # offline stub backend.
 #
 # The packages below are required only for the extraction, visualization,
-# and reporting stages, and for the test suite.
+# and reporting stages, and for the dashboard. Test tooling lives in
+# requirements-dev.txt and is NOT pulled in by an end-user `pip install -r
+# requirements.txt`.
+#
+# Versions are pinned to the exact build the maintainer tested against;
+# the dev requirements file uses the same pins and adds test-only deps.
 #
 # Python 3.14 note: matplotlib hits an infinite-recursion bug when it
 # deep-copies Path objects on 3.14. pipeline/report/build_report.py and
@@ -21,23 +26,19 @@
 # No extra package is required for either; this is documented in
 # docs/architecture.md.
 
-matplotlib>=3.7
-pandas>=2.0
-numpy>=1.24
-openpyxl>=3.1
+# ── Extract + report stage ───────────────────────────────────────────────────
+matplotlib==3.10.8
+pandas==2.2.2
+numpy==2.2.6
+openpyxl==3.1.5
 
-# Optional: PDF ingest (generic ingest adapter)
-pypdf>=4.0
+# ── Optional: PDF ingest (generic ingest adapter) ────────────────────────────
+pypdf==6.6.0
 
-# Dashboard (threadtrace_dashboard/) — a read-only FastAPI viewer for the
-# reports the pipeline produces. The dashboard is a downstream consumer of
-# pipeline output and is bound to 127.0.0.1 by default. The pipeline core
-# itself remains standard-library only — these deps are dashboard-stage
-# only, parallel to matplotlib being a report-stage dep.
-fastapi>=0.110
-uvicorn>=0.27
-mistune>=3.0
-
-# Development / tests
-pytest>=7.4
-httpx>=0.27  # required by fastapi.testclient (test-only)
+# ── Dashboard (threadtrace_dashboard/) ───────────────────────────────────────
+# A FastAPI control panel for browsing reports and operating the pipeline.
+# Bound to 127.0.0.1 by default; mutation endpoints are gated by an Origin
+# allowlist + a per-process CSRF token. See docs/dashboard.md.
+fastapi==0.122.0
+uvicorn==0.38.0
+mistune==3.2.1

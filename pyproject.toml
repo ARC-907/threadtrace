@@ -29,11 +29,11 @@ authors = [{ name = "ThreadTrace contributors" }]
 # extract/report stage deps are pinned in requirements.txt. We list the
 # dashboard deps here so `pip install .` builds a working
 # `threadtrace-dashboard` entry point without requiring requirements.txt
-# separately.
+# separately. Pins match requirements.txt exactly; bump in both places.
 dependencies = [
-  "fastapi>=0.110",
-  "uvicorn>=0.27",
-  "mistune>=3.0",
+  "fastapi==0.122.0",
+  "uvicorn==0.38.0",
+  "mistune==3.2.1",
 ]
 
 [project.scripts]
