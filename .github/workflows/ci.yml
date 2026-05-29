@@ -1,0 +1,58 @@
+name: ci
+
+# Run ruff (dashboard + tests) and pytest (whole suite) on every push and PR
+# targeting main. The pipeline modules are intentionally not linted yet —
+# they predate the dashboard and carry pre-existing style/structure debt
+# that is out of scope for this CI scaffold; widen the ruff path when that
+# is cleaned up.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ruff + pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Project pins Python 3.10 - 3.14 in requirements.txt and was
+        # developed against 3.14. Cover the floor and the head.
+        python-version: ["3.10", "3.12", "3.14"]
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dev requirements
+        run: |
+          python -m pip install --upgrade pip
+          # Dashboard runtime + pipeline report deps + test tooling.
+          pip install -r requirements-dev.txt
+          # Lint tooling.
+          pip install ruff==0.15.11
+
+      - name: Lint (ruff)
+        # Scoped to the dashboard + tests because the pipeline modules
+        # carry pre-existing E402/F841/etc. that this CI scaffold is not
+        # the right place to clean up.
+        run: ruff check threadtrace_dashboard tests
+
+      - name: Run tests (pytest)
+        run: pytest -q
