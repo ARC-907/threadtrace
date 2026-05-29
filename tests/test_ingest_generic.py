@@ -217,9 +217,8 @@ def _make_pdf(path: Path, text: str) -> Path:
     Uses pypdf to build the file so the test exercises the same extraction
     path the adapter uses. Skips if pypdf is unavailable.
     """
-    pypdf = pytest.importorskip("pypdf")
+    pytest.importorskip("pypdf")
     try:
-        from pypdf import PdfWriter
         from reportlab.pdfgen import canvas  # type: ignore
         from reportlab.lib.pagesizes import letter
     except ImportError:
