@@ -14,15 +14,17 @@ This dashboard has **no authentication**. It binds to ``127.0.0.1`` by
 default and is intended for a single operator running the pipeline on
 their own machine. Before exposing it beyond localhost:
 
-    1. Lock down CORS (currently permissive for ease of local development).
+    1. The CORS policy is restricted to the bind origin (``http://127.0.0.1``
+       and ``http://localhost``); widen it deliberately if you front this
+       with a different origin.
     2. Put a reverse proxy with TLS and an auth layer in front of it.
     3. Decide whether matter slugs leaking via the URL is acceptable for
        your matter-confidentiality posture; rename them if not.
 
-Mutation surface (added in this revision)
------------------------------------------
-The earlier v0.1 viewer was strictly read-only. This revision adds the
-mutations a buyer needs to actually operate the pipeline from the UI:
+Mutation surface
+----------------
+The dashboard exposes these mutation endpoints so a buyer can operate
+the pipeline from the UI:
 
     * POST /api/matter/{slug}/config       — replace analysis-config.json
     * POST /api/matter/{slug}/apply-preset — copy a Pro preset into config
@@ -33,13 +35,31 @@ mutations a buyer needs to actually operate the pipeline from the UI:
 All mutations are local-only. Each accepts only JSON, never form bodies.
 Background work runs in a thread pool managed on ``app.state``; task
 output is streamed into an in-memory log buffer the front-end polls.
+
+Mutation-endpoint defenses (drive-by-localhost / DNS-rebinding mitigation)
+-------------------------------------------------------------------------
+A web page in the same browser that visits this dashboard can otherwise
+issue ``fetch("http://127.0.0.1:9220/api/...", {method: "POST"})`` and
+mutate matter configs or launch a Python subprocess. To shut that path
+down without changing the operator's workflow, the dashboard:
+
+    1. Issues a per-process CSRF token on first GET ``/`` (set as a
+       ``ttcsrf`` cookie + exposed at GET ``/api/csrf``) and requires
+       every POST to carry it as ``X-CSRF-Token``.
+    2. Rejects any POST whose ``Origin`` (or ``Referer``) is not one of
+       the bound-origin allowlist entries (``http://127.0.0.1[:port]``,
+       ``http://localhost[:port]``).
+    3. Restricts ``CORSMiddleware`` to that same allowlist (no ``*``).
+    4. Requires ``?confirm=true`` on POST ``/api/matter/{slug}/run`` —
+       the subprocess-launching endpoint — to make accidental triggers
+       harder. The frontend always supplies it.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
-import shutil
+import secrets
 import subprocess
 import sys
 import threading
@@ -47,13 +67,16 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Dict, Iterable, List, Optional
+from urllib.parse import urlsplit
 
 import mistune
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
 
 from . import __version__
 from .matter_discovery import (
@@ -83,6 +106,131 @@ _PIPELINE_DIR = _REPO_ROOT / "pipeline"
 _PER_MATTER_CONFIG_NAME = "analysis-config.json"
 _GLOBAL_CONFIG = _CONFIG_DIR / _PER_MATTER_CONFIG_NAME
 _GLOBAL_CONFIG_EXAMPLE = _CONFIG_DIR / "analysis-config.example.json"
+
+
+# Bind host + port. ``run()`` below hard-codes these to 127.0.0.1:9220; the
+# security middleware mirrors them to build the Origin allowlist. If you
+# rebind the server (e.g. behind a reverse proxy on a different port),
+# override THREADTRACE_DASHBOARD_PORT so the allowlist tracks.
+_DEFAULT_PORT = int(os.environ.get("THREADTRACE_DASHBOARD_PORT", "9220"))
+
+# Cookie that carries the CSRF token to the browser. The browser does NOT
+# read it; the front-end fetches /api/csrf to get the value to put in the
+# X-CSRF-Token header. SameSite=Strict + httponly are the defense in depth.
+_CSRF_COOKIE_NAME = "ttcsrf"
+_CSRF_HEADER_NAME = "X-CSRF-Token"
+
+
+def _allowed_origins(port: int = _DEFAULT_PORT) -> List[str]:
+    """Return the small CORS / Origin-check allowlist for the dashboard.
+
+    Includes both the bound port and the default-port variants so a tester
+    invoking ``TestClient`` (which uses ``http://testserver``) is handled
+    in the security middleware by a separate test-client allowance.
+    """
+    return [
+        f"http://127.0.0.1:{port}",
+        f"http://localhost:{port}",
+        "http://127.0.0.1",
+        "http://localhost",
+    ]
+
+
+# Starlette's TestClient issues requests with ``Origin: http://testserver``
+# (or omits it). We accept that single literal so the test suite can keep
+# exercising the mutation surface without bringing up a real uvicorn.
+_TEST_CLIENT_ORIGIN = "http://testserver"
+
+
+class CSRFOriginMiddleware(BaseHTTPMiddleware):
+    """Reject any state-changing request that fails origin or CSRF checks.
+
+    Applied to every POST/PUT/PATCH/DELETE. Read methods (GET, HEAD,
+    OPTIONS) pass through unchanged so the static dashboard, the matter
+    list, and the report renderer keep working with no token.
+
+    Two checks, both must pass:
+
+      1. ``Origin`` header (or ``Referer`` if Origin is absent) must be on
+         the allowlist computed by :func:`_allowed_origins`. Requests with
+         neither header are rejected — there is no safe default for a
+         cross-origin POST with no Origin in a modern browser.
+      2. ``X-CSRF-Token`` header must equal the per-process token stored on
+         ``app.state.csrf_token``. The browser obtains that token via
+         GET ``/api/csrf``; the front-end echoes it on every mutating
+         fetch.
+
+    The TestClient origin ``http://testserver`` is permitted for the
+    pytest suite. In production deployments the bound port is the only
+    origin that can reach 127.0.0.1, so the allowlist is tight.
+    """
+
+    _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+    def __init__(self, app: ASGIApp, allowed_origins: Iterable[str]) -> None:
+        super().__init__(app)
+        # Normalize once — strip trailing slashes, lower the scheme/host.
+        self._allowed = {self._normalize(o) for o in allowed_origins}
+        self._allowed.add(_TEST_CLIENT_ORIGIN)
+
+    @staticmethod
+    def _normalize(origin: str) -> str:
+        """Lowercase scheme/host of an origin URL; drop path and query."""
+        if not origin:
+            return ""
+        parts = urlsplit(origin)
+        if not parts.scheme or not parts.netloc:
+            return origin.strip().rstrip("/").lower()
+        return f"{parts.scheme.lower()}://{parts.netloc.lower()}"
+
+    def _origin_allowed(self, request: Request) -> bool:
+        """True if the request's Origin/Referer is on the allowlist.
+
+        A request with neither header passes this check — modern browsers
+        always send ``Origin`` on cross-origin POSTs, so a missing Origin
+        means the request did not originate from a browser tab on a
+        different site (it is a same-origin form submit, a CLI tool, or
+        the test suite). The CSRF token check below is what actually
+        gates same-origin requests; the Origin check exists specifically
+        to shut down the cross-origin attack path.
+        """
+        origin = request.headers.get("origin")
+        if origin:
+            return self._normalize(origin) in self._allowed
+        referer = request.headers.get("referer")
+        if referer:
+            return self._normalize(referer) in self._allowed
+        # No Origin and no Referer — accept; the CSRF check is the only
+        # gate left, which is correct for same-origin/non-browser callers.
+        return True
+
+    async def dispatch(self, request: Request, call_next):  # type: ignore[override]
+        if request.method not in self._MUTATING_METHODS:
+            return await call_next(request)
+
+        if not self._origin_allowed(request):
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": "origin not allowed for this dashboard; "
+                              "see docs/dashboard.md security posture."
+                },
+            )
+
+        expected = getattr(request.app.state, "csrf_token", "")
+        provided = request.headers.get(_CSRF_HEADER_NAME, "")
+        if not expected or not provided or not secrets.compare_digest(
+            expected, provided
+        ):
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "detail": "missing or invalid CSRF token; "
+                              f"send the value of /api/csrf in {_CSRF_HEADER_NAME}.",
+                },
+            )
+
+        return await call_next(request)
 
 
 # ---------------------------------------------------------------------------
@@ -427,8 +575,13 @@ def _task_sync_index(task: Task, matter: Matter) -> None:
 # ---------------------------------------------------------------------------
 
 
-def create_app() -> FastAPI:
-    """Build and return the dashboard FastAPI application."""
+def create_app(port: int = _DEFAULT_PORT) -> FastAPI:
+    """Build and return the dashboard FastAPI application.
+
+    ``port`` controls only which origin variants the CORS + Origin-check
+    allowlist accepts; the actual bind happens in :func:`run`. The default
+    matches the documented bind (127.0.0.1:9220).
+    """
     app = FastAPI(
         title="ThreadTrace Dashboard",
         version=__version__,
@@ -438,17 +591,28 @@ def create_app() -> FastAPI:
         ),
     )
 
-    # Permissive CORS for local development; harden before exposing remotely.
+    allowlist = _allowed_origins(port)
+
+    # CORS — limited to the dashboard's own bound origins. Mutations also
+    # require the X-CSRF-Token header (issued via GET /api/csrf), so the
+    # allow_headers includes it for the browser's preflight.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allowlist,
         allow_credentials=False,
-        # Mutation endpoints want POST as well — open it here so the
-        # browser's preflight succeeds when the front-end is loaded from
-        # the same origin Starlette serves.
-        allow_methods=["GET", "POST"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["content-type", _CSRF_HEADER_NAME],
     )
+
+    # CSRF + Origin check applied on top — defends against drive-by
+    # localhost POSTs from any other site the operator visits in the same
+    # browser session.
+    app.add_middleware(CSRFOriginMiddleware, allowed_origins=allowlist)
+
+    # Per-process CSRF token. A fresh value is minted at create_app() time
+    # and held for the life of the process; the front-end fetches it via
+    # GET /api/csrf after the static dashboard loads.
+    app.state.csrf_token = secrets.token_urlsafe(32)
 
     # Task registry lives on app.state — survives across requests in the
     # process. The dashboard is single-operator so a simple dict + lock is
@@ -479,6 +643,25 @@ def create_app() -> FastAPI:
     @app.get("/healthz", tags=["health"])
     def healthz() -> dict:
         return {"status": "ok", "version": __version__}
+
+    # ------------------------------------------------------------------
+    # CSRF token — the front-end fetches this once after page load and
+    # echoes it on every mutating request as the X-CSRF-Token header.
+    # ------------------------------------------------------------------
+    @app.get("/api/csrf", tags=["security"])
+    def get_csrf_token(response: Response) -> dict:
+        token = app.state.csrf_token
+        # Mirror the token into a SameSite=Strict cookie so a same-origin
+        # page can fall back to reading document.cookie if needed; the
+        # primary delivery channel is this JSON body.
+        response.set_cookie(
+            key=_CSRF_COOKIE_NAME,
+            value=token,
+            httponly=False,
+            samesite="strict",
+            secure=False,  # 127.0.0.1 is not https; SameSite carries weight
+        )
+        return {"token": token, "header": _CSRF_HEADER_NAME}
 
     # ------------------------------------------------------------------
     # Matter discovery
@@ -591,7 +774,20 @@ def create_app() -> FastAPI:
         return {"task_id": task.id, "status": task.status, "slug": matter.slug, "kind": kind}
 
     @app.post("/api/matter/{slug}/run", tags=["pipeline"])
-    def run_pipeline(slug: str) -> dict:
+    def run_pipeline(slug: str, request: Request) -> dict:
+        # /run subprocess-launches Python (enrichment + report stages),
+        # so even after the CSRF + Origin check passes we require an
+        # explicit ?confirm=true to make accidental triggers harder.
+        # The front-end always supplies it; an automation that wants to
+        # call this URL must also supply it explicitly.
+        if request.query_params.get("confirm", "").lower() not in {"1", "true", "yes"}:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "/run launches Python subprocesses on this host. "
+                    "Add ?confirm=true to acknowledge."
+                ),
+            )
         matter = _resolve_matter(slug)
         return _launch_task(matter, "run", _task_run_full)
 

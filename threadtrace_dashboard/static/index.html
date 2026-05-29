@@ -569,6 +569,12 @@ function dashboard() {
     currentTask: null,
     taskPollHandle: null,
 
+    // CSRF token + header name — fetched once on boot via /api/csrf and
+    // attached as X-CSRF-Token on every mutating request. The dashboard
+    // rejects POST/PUT/PATCH/DELETE without it.
+    csrfToken: "",
+    csrfHeader: "X-CSRF-Token",
+
     // ─── Computed ─────────────────────────────────────────────────────
     get configDirty() {
       return this.configText !== this.configOriginal;
@@ -579,7 +585,32 @@ function dashboard() {
 
     // ─── Boot ─────────────────────────────────────────────────────────
     async boot() {
+      // CSRF token must be loaded before any POST is allowed to fire.
+      await this.loadCsrfToken();
       await Promise.all([this.loadMatters(), this.loadPresets()]);
+    },
+
+    async loadCsrfToken() {
+      try {
+        const r = await fetch("/api/csrf");
+        if (!r.ok) throw new Error(`/api/csrf returned ${r.status}`);
+        const data = await r.json();
+        this.csrfToken = data.token || "";
+        this.csrfHeader = data.header || "X-CSRF-Token";
+      } catch (e) {
+        // Without a token, mutations will fail with a 403; surface the
+        // failure so the operator knows what's wrong rather than seeing
+        // every Save button fail silently.
+        this.error = `Failed to load CSRF token: ${e.message}`;
+      }
+    },
+
+    // Build the headers dict for any mutating fetch. Always supplies the
+    // CSRF header; content-type is added by callers that send a JSON body.
+    csrfHeaders(extra) {
+      const h = { ...(extra || {}) };
+      if (this.csrfToken) h[this.csrfHeader] = this.csrfToken;
+      return h;
     },
 
     async loadMatters() {
@@ -708,7 +739,7 @@ function dashboard() {
       try {
         const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/config`, {
           method: "POST",
-          headers: {"content-type": "application/json"},
+          headers: this.csrfHeaders({"content-type": "application/json"}),
           body: JSON.stringify(payload),
         });
         if (!r.ok) {
@@ -730,7 +761,7 @@ function dashboard() {
       try {
         const r = await fetch(`/api/matter/${encodeURIComponent(this.selected)}/apply-preset`, {
           method: "POST",
-          headers: {"content-type": "application/json"},
+          headers: this.csrfHeaders({"content-type": "application/json"}),
           body: JSON.stringify({preset: this.presetChoice}),
         });
         if (!r.ok) {
@@ -748,7 +779,11 @@ function dashboard() {
 
     // ─── Pipeline tasks ───────────────────────────────────────────────
     async startRun() {
-      await this.kickoffTask(`/api/matter/${encodeURIComponent(this.selected)}/run`);
+      // The /run endpoint subprocess-launches Python; it requires an
+      // explicit ?confirm=true query param on top of the CSRF check.
+      await this.kickoffTask(
+        `/api/matter/${encodeURIComponent(this.selected)}/run?confirm=true`,
+      );
     },
 
     async startRerender() {
@@ -762,7 +797,7 @@ function dashboard() {
     async kickoffTask(url) {
       this.error = "";
       try {
-        const r = await fetch(url, {method: "POST"});
+        const r = await fetch(url, {method: "POST", headers: this.csrfHeaders()});
         if (!r.ok) {
           const detail = await r.text();
           throw new Error(`${url} returned ${r.status}: ${detail}`);

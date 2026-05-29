@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Smoke tests for the read-only dashboard.
+"""Smoke tests for the dashboard.
 
 These exercise the FastAPI app factory in isolation (no uvicorn, no network)
-via Starlette's test client. They cover the contract surface of v0.1:
+via Starlette's test client. They cover the contract surface:
 
     * the app factory builds
     * /healthz is a working liveness probe
@@ -10,19 +10,30 @@ via Starlette's test client. They cover the contract surface of v0.1:
     * the matter list discovers the committed sample
     * rendering a matter's report returns its actual content
     * the sources attestation route returns the reference markdown
+    * the mutation endpoints round-trip when given a valid CSRF token
+    * the security middleware rejects mutations with a bad/missing token
+      or a disallowed Origin
+    * the subprocess-launching /run endpoint refuses without ?confirm=true
 
-The pipeline tests (68 of them) cover the data plane. These cover the
-viewer plane.
+The pipeline data-plane tests live in the other ``test_*.py`` files in
+this directory; the dashboard tests cover the viewer + mutation plane.
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from threadtrace_dashboard import create_app
+
+
+def _fetch_csrf(client: TestClient) -> dict:
+    """Return ``{"X-CSRF-Token": "..."}`` for the live app behind *client*."""
+    resp = client.get("/api/csrf")
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    return {body["header"]: body["token"]}
 
 
 _REPO = Path(__file__).resolve().parents[1]
@@ -207,9 +218,11 @@ def test_apply_preset_writes_matter_config(
     monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
     app = create_app()
     with TestClient(app) as c:
+        headers = _fetch_csrf(c)
         resp = c.post(
             "/api/matter/writable-matter/apply-preset",
             json={"preset": "vendor-dispute"},
+            headers=headers,
         )
         assert resp.status_code == 200, resp.text
         data = resp.json()
@@ -235,7 +248,8 @@ def test_config_post_then_get_round_trip(
     payload = {"product": "ThreadTrace", "relationship_context": "test ctx",
                "parties": [], "llm": {"backend": "stub"}}
     with TestClient(app) as c:
-        resp = c.post("/api/matter/rw-matter/config", json=payload)
+        headers = _fetch_csrf(c)
+        resp = c.post("/api/matter/rw-matter/config", json=payload, headers=headers)
         assert resp.status_code == 200, resp.text
         resp2 = c.get("/api/matter/rw-matter/config")
         assert resp2.status_code == 200
@@ -267,7 +281,8 @@ def test_sync_index_task(
     monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
     app = create_app()
     with TestClient(app) as c:
-        resp = c.post("/api/matter/sync-matter/sync-index")
+        headers = _fetch_csrf(c)
+        resp = c.post("/api/matter/sync-matter/sync-index", headers=headers)
         assert resp.status_code == 200, resp.text
         task_id = resp.json()["task_id"]
 
@@ -293,3 +308,122 @@ def test_list_tasks_returns_array(client: TestClient) -> None:
     body = resp.json()
     assert "tasks" in body
     assert isinstance(body["tasks"], list)
+
+
+# ── Security middleware: CSRF + Origin + confirm guard ─────────────────────
+def test_csrf_endpoint_issues_token(client: TestClient) -> None:
+    """GET /api/csrf must return a non-empty token + the header name."""
+    resp = client.get("/api/csrf")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["header"] == "X-CSRF-Token"
+    assert isinstance(data["token"], str) and len(data["token"]) >= 16
+
+
+def test_post_without_csrf_is_rejected(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A POST with no X-CSRF-Token header must return 403."""
+    matter_dir = tmp_path / "no-csrf"
+    (matter_dir / "organized").mkdir(parents=True)
+    (matter_dir / "report.md").write_text("# x\n", encoding="utf-8")
+    monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
+    app = create_app()
+    with TestClient(app) as c:
+        # No headers param at all — the testclient origin is allowed, but
+        # the missing CSRF token must still trip the middleware.
+        resp = c.post("/api/matter/no-csrf/config", json={"x": 1})
+        assert resp.status_code == 403
+        assert "csrf" in resp.json().get("detail", "").lower()
+
+
+def test_post_with_wrong_csrf_is_rejected(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A POST with a wrong X-CSRF-Token value must return 403."""
+    matter_dir = tmp_path / "bad-csrf"
+    (matter_dir / "organized").mkdir(parents=True)
+    (matter_dir / "report.md").write_text("# x\n", encoding="utf-8")
+    monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
+    app = create_app()
+    with TestClient(app) as c:
+        _fetch_csrf(c)  # warm the token, then send a wrong one
+        resp = c.post(
+            "/api/matter/bad-csrf/config",
+            json={"x": 1},
+            headers={"X-CSRF-Token": "not-the-real-token"},
+        )
+        assert resp.status_code == 403
+
+
+def test_post_with_bad_origin_is_rejected(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A POST with a non-allowlisted Origin must return 403."""
+    matter_dir = tmp_path / "bad-origin"
+    (matter_dir / "organized").mkdir(parents=True)
+    (matter_dir / "report.md").write_text("# x\n", encoding="utf-8")
+    monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
+    app = create_app()
+    with TestClient(app) as c:
+        headers = _fetch_csrf(c)
+        headers["Origin"] = "https://evil.example"
+        resp = c.post("/api/matter/bad-origin/config", json={"x": 1}, headers=headers)
+        assert resp.status_code == 403
+        assert "origin" in resp.json().get("detail", "").lower()
+
+
+def test_post_with_good_origin_and_csrf_passes(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An allowlisted Origin + the real token must succeed."""
+    matter_dir = tmp_path / "good-origin"
+    (matter_dir / "organized").mkdir(parents=True)
+    (matter_dir / "report.md").write_text("# x\n", encoding="utf-8")
+    monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
+    app = create_app()
+    with TestClient(app) as c:
+        headers = _fetch_csrf(c)
+        headers["Origin"] = "http://127.0.0.1:9220"
+        resp = c.post(
+            "/api/matter/good-origin/config",
+            json={"x": 1},
+            headers=headers,
+        )
+        assert resp.status_code == 200, resp.text
+
+
+def test_run_endpoint_requires_confirm(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """POST /run must reject without ?confirm=true even with a valid token."""
+    matter_dir = tmp_path / "needs-confirm"
+    (matter_dir / "organized").mkdir(parents=True)
+    (matter_dir / "report.md").write_text("# x\n", encoding="utf-8")
+    monkeypatch.setenv("THREADTRACE_CORPUS_ROOT", str(tmp_path))
+    app = create_app()
+    with TestClient(app) as c:
+        headers = _fetch_csrf(c)
+        # Missing confirm — subprocess launch must NOT proceed.
+        resp = c.post("/api/matter/needs-confirm/run", headers=headers)
+        assert resp.status_code == 400
+        assert "confirm" in resp.json().get("detail", "").lower()
+        # With confirm=true the launch goes through (queues a task).
+        resp2 = c.post(
+            "/api/matter/needs-confirm/run?confirm=true",
+            headers=headers,
+        )
+        assert resp2.status_code == 200, resp2.text
+
+
+def test_get_requests_do_not_require_csrf(client: TestClient) -> None:
+    """The CSRF check must NOT apply to read methods — the static dashboard,
+    matter list, and report renderer must still work with no token."""
+    # No CSRF header anywhere, GET /healthz and GET /api/matters both work.
+    assert client.get("/healthz").status_code == 200
+    assert client.get("/api/matters").status_code == 200

@@ -35,8 +35,9 @@ audience.
 **What it does not do:** it is not a hosted multi-user SaaS (that is the
 roadmap, not v0.1), and it deliberately does not produce clinical or diagnostic
 verdicts about people — it organizes and highlights patterns, the
-interpretation stays with you. A small read-only dashboard for browsing the
-generated report ships in v0.1 — see [`docs/dashboard.md`](docs/dashboard.md).
+interpretation stays with you. A small single-operator dashboard for
+browsing generated reports and operating the pipeline from a browser
+ships in v0.1 — see [`docs/dashboard.md`](docs/dashboard.md).
 
 ## What it does
 
@@ -75,12 +76,18 @@ template: the three-part report is a working base, and `docs/extending.md`
 shows you how to build on it. See [the sample report](examples/sample-report/)
 for exactly what v0.1 produces.
 
-v0.1 also ships a **read-only browser dashboard**
-([`docs/dashboard.md`](docs/dashboard.md)) — a small FastAPI viewer that
-discovers generated reports under a corpus root and renders them in a
-browser. The pipeline still runs from the CLI; the dashboard is a viewer
-for what's already on disk, bound to `127.0.0.1` and intended for the
-same single-operator posture as the rest of the toolchain.
+v0.1 also ships a **single-operator browser dashboard**
+([`docs/dashboard.md`](docs/dashboard.md)) — a small FastAPI control panel
+that discovers generated reports under a corpus root, renders them in a
+browser, and exposes a small set of mutation endpoints so the operator
+can edit a matter's analysis config, apply a Pro preset, re-render the
+report, sync the SQLite index, or kick off a pipeline run from the UI.
+The pipeline still runs end-to-end from the CLI; the dashboard is a
+control plane on top of it. It is bound to `127.0.0.1` and the mutation
+endpoints are gated by an Origin allowlist + a per-process CSRF token
+(plus an explicit `?confirm=true` flag on the subprocess-launching `/run`
+endpoint) so a drive-by-localhost page from another tab cannot mutate
+matter state.
 
 ## See the output first
 
@@ -173,7 +180,7 @@ optional — see [`docs/extending.md`](docs/extending.md) when you want it.
 |---|---|
 | `config/` | Analysis configuration — parties, goals, LLM endpoints |
 | `pipeline/` | The engine — `ingest/`, `enrich/`, `extract/`, `quality/`, `report/`, `run_pipeline.py` |
-| `threadtrace_dashboard/` | Read-only FastAPI + Alpine viewer for generated reports ([`docs/dashboard.md`](docs/dashboard.md)) |
+| `threadtrace_dashboard/` | Single-operator FastAPI + Alpine control panel for browsing generated reports and operating the pipeline ([`docs/dashboard.md`](docs/dashboard.md)) |
 | `reference/` | Behavioral-science reference notes the enrichment rubrics draw on; framework attribution in `reference/SOURCES.md` |
 | `corpus/` | Input data lands here (content gitignored — privacy-sensitive) |
 | `examples/` | A fictional sample corpus **and a committed rendered sample report** |
@@ -239,8 +246,7 @@ sold separately under a commercial license and is **not** covered by Apache-2.0.
 **v0.1 — a developer template.** The pipeline is decontaminated, test-covered
 (76 passing), and runs end-to-end offline. It is honestly a v0.1: the report
 ships three of six parts (parts 4–6 are the v1.5 roadmap), and there is no
-hosted multi-user app — but a small read-only viewer dashboard
-([`docs/dashboard.md`](docs/dashboard.md)) does ship for single-operator
-local use. It is shipped as a **fork-and-specialize template** — a
-runnable, extensible pipeline — not as a turnkey SaaS. See
-[CHANGELOG.md](CHANGELOG.md).
+hosted multi-user app — but a small single-operator control-panel dashboard
+([`docs/dashboard.md`](docs/dashboard.md)) does ship for local use. It is
+shipped as a **fork-and-specialize template** — a runnable, extensible
+pipeline — not as a turnkey SaaS. See [CHANGELOG.md](CHANGELOG.md).
