@@ -18,7 +18,7 @@ validation alongside. Full detail in `docs/architecture.md`.
 - `pipeline/` — `ingest/`, `enrich/`, `extract/`, `quality/`, `report/`, `run_pipeline.py`
 - `pipeline/_config.py` — the single config loader; every stage imports it
 - `corpus/` — date-keyed message/enrichment store (content gitignored)
-- `reference/` — behavioral-science reference libraries
+- `reference/` — `SOURCES.md` only: academic-framework attribution
 - `examples/` — fictional sample corpus + end-to-end smoke test
 
 ## Running

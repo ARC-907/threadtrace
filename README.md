@@ -181,7 +181,7 @@ optional — see [`docs/extending.md`](docs/extending.md) when you want it.
 | `config/` | Analysis configuration — parties, goals, LLM endpoints |
 | `pipeline/` | The engine — `ingest/`, `enrich/`, `extract/`, `quality/`, `report/`, `run_pipeline.py` |
 | `threadtrace_dashboard/` | Single-operator FastAPI + Alpine control panel for browsing generated reports and operating the pipeline ([`docs/dashboard.md`](docs/dashboard.md)) |
-| `reference/` | Behavioral-science reference notes the enrichment rubrics draw on; framework attribution in `reference/SOURCES.md` |
+| `reference/` | Framework attribution — `reference/SOURCES.md` credits every academic framework the rubrics draw on |
 | `corpus/` | Input data lands here (content gitignored — privacy-sensitive) |
 | `examples/` | A fictional sample corpus **and a committed rendered sample report** |
 | `docs/` | Architecture, the extension guide, and product/design notes |

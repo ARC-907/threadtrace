@@ -13,16 +13,14 @@ can trace each idea back to its origin.
 
 ## What ThreadTrace does and does not claim
 
-**ThreadTrace claims:** the pipeline, the data schema, the rubric prompts as
-written in `pipeline/enrich/`, and the synthesis text in this `reference/`
-directory are original work produced for this project.
+**ThreadTrace claims:** the pipeline, the data schema, and the rubric prompts
+as written in `pipeline/enrich/` are original work produced for this project.
 
 **ThreadTrace does not claim:** authorship of, or any rights in, the academic
 frameworks listed below. Those frameworks are the intellectual contribution of
 their respective authors and remain so. ThreadTrace neither reproduces those
-authors' texts nor presents their work as its own — the `reference/` files are
-ThreadTrace's own paraphrased explanations of publicly known concepts, written
-to document how the rubrics were designed.
+authors' texts nor presents their work as its own — this file credits each
+framework so the design of every rubric can be traced to its origin.
 
 ThreadTrace is decision-support and chronology tooling. It does not implement
 any of these frameworks as a validated clinical or forensic instrument, and it
@@ -72,7 +70,7 @@ frameworks have a large secondary literature not enumerated here.
 | Attachment activation | Attachment Theory | John Bowlby; Mary D. Salter Ainsworth | Bowlby, J. (1969). *Attachment and Loss, Vol. 1: Attachment.* Basic Books. — Ainsworth, M. D. S., Blehar, M. C., Waters, E., & Wall, S. (1978). *Patterns of Attachment.* Lawrence Erlbaum. |
 | Valence–arousal–dominance emotion coding | PAD / VAD dimensional emotion model | Albert Mehrabian; James A. Russell | Mehrabian, A. & Russell, J. A. (1974). *An Approach to Environmental Psychology.* MIT Press. |
 
-### Cross-cutting — influence and persuasion (referenced in `reference/Influence & Behavioral Science` and `reference/Negotiation`)
+### Cross-cutting — influence and persuasion
 
 | Concept used in ThreadTrace | Framework | Primary author(s) | Citation |
 |---|---|---|---|

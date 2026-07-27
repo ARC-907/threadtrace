@@ -10,8 +10,8 @@ Attribution
 ThreadTrace's enrichment layer applies behavioral-coding rubrics that are
 informed by established, independently published academic frameworks in
 psychology, communication science, and behavioral analysis. ThreadTrace does
-not reproduce those works; the `reference/` directory contains ThreadTrace's
-own paraphrased synthesis of the concepts, written for this project.
+not reproduce those works; the rubrics-as-code in `pipeline/enrich/` are
+ThreadTrace's own implementation of the concepts, written for this project.
 
 The named frameworks and their primary authors are credited in full in
 `reference/SOURCES.md`. ThreadTrace claims no authorship of, and no rights in,

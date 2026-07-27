@@ -29,8 +29,8 @@ Edit `config/analysis-config.json`:
 ## Step 2 — Review the enrichment schema
 
 The four passes (`pipeline/enrich/`) code ~25 rubrics drawn from established
-behavioral-science frameworks (see `reference/`). Most transfer across domains;
-some may not fit.
+behavioral-science frameworks (credited in `reference/SOURCES.md`). Most
+transfer across domains; some may not fit.
 
 - **Pass 1 (mechanical)** — speech acts, Gricean maxims, adjacency pairs:
   generic, transfer cleanly.
